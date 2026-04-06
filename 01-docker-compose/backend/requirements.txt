@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+redis
+motor      # Per MongoDB asincrono
+asyncpg    # Per PostgreSQL asincrono
+sqlalchemy
+greenlet
+pymongo

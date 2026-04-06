@@ -1,0 +1,13 @@
+api:
+  dashboard: true
+  insecure: true # Solo per i nostri test locali
+
+entryPoints:
+  web:
+    address: ":80"
+
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false # Fondamentale: esponiamo solo quello che vogliamo noi
+    network: proxy-network

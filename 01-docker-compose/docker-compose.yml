@@ -1,0 +1,90 @@
+services:
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    ports:
+      - "80:80"
+      - "8080:8080" # Dashboard di Traefik
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+    networks:
+      - proxy-network
+
+  db:
+    image: postgres:16-alpine
+    container_name: postgres-db
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - data-network # Rete isolata per i DB
+
+  backend:
+    # Usiamo un'immagine pronta per testare subito il routing
+    #image: tiangolo/uvicorn-gunicorn-fastapi:python3.11
+    build: ./backend  # <-- Diciamo a Docker di guardare nella cartella backend
+    container_name: fastapi-app
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - MONGO_URL=${MONGO_URL}
+    labels:
+      - "traefik.enable=true"
+      # Qui puoi usare l'IP della tua VM o un nome locale se hai configurato l'host
+      - "traefik.http.routers.backend.rule=Host(`api.local`)"
+      - "traefik.http.routers.backend.entrypoints=web"
+      - "traefik.http.services.backend.loadbalancer.server.port=80"
+    networks:
+      - proxy-network
+      - data-network
+    depends_on:
+      - db
+      - redis
+      - mongodb
+
+  frontend:
+    image: nginx:alpine
+    container_name: frontend-web
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.frontend.rule=Host(`app.local`)"
+      - "traefik.http.routers.frontend.entrypoints=web"
+    networks:
+      - proxy-network
+
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb
+    restart: always
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=fabrizio
+      - MONGO_INITDB_ROOT_PASSWORD=password_mongo
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - data-network
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis-cache
+    restart: always
+    networks:
+      - data-network
+
+networks:
+  proxy-network:
+    external: true
+  data-network: # Nuova rete interna
+    name: data-network
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  mongo_data:

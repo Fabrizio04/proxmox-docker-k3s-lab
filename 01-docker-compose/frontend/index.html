@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Le mie Note & Log</title>
+    <style>
+        body { font-family: sans-serif; margin: 40px; background: #f4f4f9; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        ul { list-style: none; padding: 0; }
+        li { background: #eee; margin: 10px 0; padding: 10px; border-radius: 4px; border-left: 5px solid #007bff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Le mie Note (Postgres)</h1>
+        <ul id="note-list"></ul>
+        <hr>
+        <h1>📜 Ultimi Log (MongoDB)</h1>
+        <ul id="log-list"></ul>
+    </div>
+
+    <script>
+        async function caricaDati() {
+            // Leggi Note da Postgres
+            const resNote = await fetch('http://api.local/note/');
+            const dataNote = await resNote.json();
+            const listNote = document.getElementById('note-list');
+            dataNote.note.forEach(n => {
+                const li = document.createElement('li');
+                li.textContent = n.contenuto;
+                listNote.appendChild(li);
+            });
+
+            // Leggi Log da MongoDB
+            const resLogs = await fetch('http://api.local/logs/');
+            const dataLogs = await resLogs.json();
+            const listLogs = document.getElementById('log-list');
+            dataLogs.logs.forEach(l => {
+                const li = document.createElement('li');
+                li.textContent = `${l.azione}: ${JSON.stringify(l.dettaglio)}`;
+                li.style.borderLeftColor = '#28a745';
+                listLogs.appendChild(li);
+            });
+        }
+        caricaDati();
+    </script>
+</body>
+</html>
